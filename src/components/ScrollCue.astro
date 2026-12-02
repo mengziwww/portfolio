@@ -1,0 +1,404 @@
+---
+// The "scroll" cue of every hero: a pill floating at the bottom centre of
+// the window while the visitor is at the top of the page, with a falling
+// gold thread and a bobbing arrow. It is a real control: a click scrolls
+// the page. It lives in the window, not in the hero, so a hero taller than
+// the screen or a corner taken by the artwork never hides or cuts it.
+interface Props {
+  label?: { en: string; fr: string; zh: string };
+}
+const { label = { en: 'scroll', fr: 'défiler', zh: '向下滚动' } } = Astro.props;
+---
+
+<div class="cue-scrim" data-cue-scrim aria-hidden="true"></div>
+<button type="button" class="scroll-cue" data-scroll-cue data-cursor-hover>
+  <span class="cue-line" aria-hidden="true"></span>
+  <span class="cue-label">
+    <span data-lang="en">{label.en}</span>
+    <span data-lang="fr">{label.fr}</span>
+    <span data-lang="zh">{label.zh}</span>
+  </span>
+  <svg class="cue-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+</button>
+
+<style>
+  .scroll-cue {
+    --cx: -50%;
+    --side: max(1.2rem, var(--edge, 1.5rem));
+    position: fixed;
+    left: 50%;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.75rem 1.35rem 0.75rem 1.2rem;
+    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+    border-radius: 999px;
+    background: rgb(9 8 10 / 84%);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 35%),
+      0 0.8rem 2rem -0.6rem rgb(0 0 0 / 80%),
+      0 0 1.4rem -0.2rem color-mix(in srgb, var(--gold) 35%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    /* hidden until the page has settled, then it rises into place */
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(var(--cx), 1.2rem);
+    transition:
+      opacity 0.5s,
+      transform 0.6s var(--ease-out-expo),
+      border-color var(--dur-fast);
+  }
+
+  /* when no corner of the bottom edge is free, the bottom of the screen
+     fades into the dark behind the cue instead of the cue sitting on the
+     text: it reads as "the page goes on", and the cue stays legible */
+  .cue-scrim {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 44;
+    height: calc(7.5rem + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, rgb(8 7 10 / 94%) 0%, rgb(8 7 10 / 80%) 45%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .cue-scrim.is-shown {
+    opacity: 1;
+  }
+
+  .scroll-cue.is-shown {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(var(--cx), 0);
+    animation: cue-glow 2.6s ease-in-out 0.6s infinite;
+  }
+
+  .scroll-cue:hover,
+  .scroll-cue:focus-visible {
+    border-color: var(--gold);
+  }
+
+  /* moved aside when the centre of the bottom edge has text on it */
+  .scroll-cue.at-left {
+    --cx: 0%;
+    left: var(--side);
+  }
+
+  .scroll-cue.at-right {
+    --cx: 0%;
+    left: auto;
+    right: var(--side);
+  }
+
+  /* only the thread and the arrow, when even the sides are busy */
+  .scroll-cue.is-compact {
+    gap: 0.45rem;
+    padding: 0.7rem 0.85rem;
+  }
+
+  .scroll-cue.is-compact .cue-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* measured in place, out of sight */
+  .scroll-cue.is-measure {
+    visibility: hidden;
+    transition: none;
+    transform: translate(var(--cx), 0);
+  }
+
+  .cue-line {
+    position: relative;
+    width: 2px;
+    height: 1.35rem;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 22%);
+    overflow: hidden;
+  }
+
+  .cue-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+    clip-path: inset(0 0 100% 0);
+    animation: cue-thread 2.2s ease-in-out infinite;
+  }
+
+  .cue-label {
+    font-family: var(--font-mono);
+    font-size: max(var(--text-sm), 0.85rem);
+    letter-spacing: 0.16em;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--bone);
+    transition: color var(--dur-fast);
+  }
+
+  :lang(zh) .cue-label {
+    letter-spacing: 0.08em;
+    text-transform: none;
+  }
+
+  .scroll-cue:hover .cue-label,
+  .scroll-cue:focus-visible .cue-label {
+    color: var(--gold);
+  }
+
+  .cue-arrow {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: cue-bob 1.6s ease-in-out infinite;
+  }
+
+  @keyframes cue-bob {
+    0%, 100% { transform: translateY(-0.12rem); }
+    50% { transform: translateY(0.28rem); }
+  }
+
+  @keyframes cue-glow {
+    0%, 100% {
+      box-shadow:
+        0 0 0 1px rgb(0 0 0 / 35%),
+        0 0.8rem 2rem -0.6rem rgb(0 0 0 / 80%),
+        0 0 1.4rem -0.2rem color-mix(in srgb, var(--gold) 30%, transparent);
+    }
+    50% {
+      box-shadow:
+        0 0 0 1px rgb(0 0 0 / 35%),
+        0 0.8rem 2rem -0.6rem rgb(0 0 0 / 80%),
+        0 0 1.8rem 0.1rem color-mix(in srgb, var(--gold) 55%, transparent);
+    }
+  }
+
+  /* drawn from the top down, held, then eroded away starting from the
+     same top edge, so it reads as a thread dropping through and out */
+  @keyframes cue-thread {
+    0% { clip-path: inset(0 0 100% 0); }
+    40%, 60% { clip-path: inset(0 0 0% 0); }
+    100% { clip-path: inset(100% 0 0% 0); }
+  }
+
+  @media (max-width: 700px) {
+    .scroll-cue {
+      bottom: calc(1rem + env(safe-area-inset-bottom));
+      gap: 0.55rem;
+      padding: 0.65rem 1.1rem 0.65rem 1rem;
+    }
+
+    .cue-line {
+      height: 1.1rem;
+    }
+  }
+
+  /* iPhone browsers keep their address bar floating over the bottom of the
+     page: the pill sits above it instead of behind it */
+  @supports (-webkit-touch-callout: none) {
+    @media (max-width: 700px) {
+      .scroll-cue {
+        bottom: calc(5.4rem + env(safe-area-inset-bottom));
+      }
+
+      .cue-scrim {
+        height: calc(12rem + env(safe-area-inset-bottom));
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-cue,
+    .scroll-cue.is-shown {
+      animation: none;
+      transition: opacity 0.3s;
+      transform: translate(var(--cx), 0);
+    }
+    .cue-line::after {
+      animation: none;
+      clip-path: inset(0 0 0% 0);
+      opacity: 0.6;
+    }
+    .cue-arrow {
+      animation: none;
+    }
+  }
+
+  :global(html[data-motion='still']) .scroll-cue,
+  :global(html[data-motion='still']) .cue-arrow,
+  :global(html[data-motion='still']) .cue-line::after {
+    animation: none;
+  }
+</style>
+
+<script>
+  // things the pill must never sit on: a tap there has to reach them
+  const CONTROLS = 'a, button, input, select, textarea, video, [role="tab"], [role="button"], [tabindex]:not([tabindex="-1"])';
+  const MEDIA = 'img, video, canvas, picture';
+  const PLACES = [
+    ['', false],
+    ['at-right', false],
+    ['at-left', false],
+    ['', true],
+    ['at-right', true],
+    ['at-left', true],
+  ] as const;
+
+  // is there a letter of text right at this point?
+  function textAt(x: number, y: number) {
+    let node: Node | null | undefined;
+    let offset = 0;
+    const doc = document as any;
+    if (doc.caretPositionFromPoint) {
+      const pos = doc.caretPositionFromPoint(x, y);
+      node = pos?.offsetNode;
+      offset = pos?.offset ?? 0;
+    } else if (doc.caretRangeFromPoint) {
+      const range = doc.caretRangeFromPoint(x, y);
+      node = range?.startContainer;
+      offset = range?.startOffset ?? 0;
+    }
+    if (!node || node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) return false;
+    const length = (node as Text).length;
+    const range = document.createRange();
+    const start = Math.max(0, Math.min(offset, length - 1));
+    range.setStart(node, start);
+    range.setEnd(node, Math.min(length, start + 1));
+    const box = range.getBoundingClientRect();
+    return x >= box.left - 3 && x <= box.right + 3 && y >= box.top - 3 && y <= box.bottom + 3;
+  }
+
+  // what the pill would cover at its current place: Infinity on a control,
+  // otherwise how many sample points fall on text or on an artwork
+  function cost(cue: HTMLElement) {
+    const box = cue.getBoundingClientRect();
+    if (box.bottom > window.innerHeight || box.left < 0 || box.right > window.innerWidth) return Infinity;
+    let hits = 0;
+    for (const fy of [0.2, 0.5, 0.8]) {
+      for (const fx of [0.05, 0.3, 0.5, 0.7, 0.95]) {
+        const x = box.left + box.width * fx;
+        const y = box.top + box.height * fy;
+        const el = document.elementFromPoint(x, y);
+        if (!el || el.closest('[data-site-header]')) continue;
+        if (el.closest(CONTROLS)) return Infinity;
+        const media = el.closest(MEDIA);
+        // a picture filling the screen is a backdrop, not something to avoid
+        if (media && media.getBoundingClientRect().width < window.innerWidth * 0.85) hits += 1;
+        else if (textAt(x, y)) hits += 1;
+      }
+    }
+    return hits;
+  }
+
+  let onScroll: (() => void) | undefined;
+  let onResize: (() => void) | undefined;
+  const timers: number[] = [];
+
+  document.addEventListener('astro:page-load', () => {
+    const cue = document.querySelector<HTMLButtonElement>('[data-scroll-cue]');
+    if (onScroll) window.removeEventListener('scroll', onScroll);
+    if (onResize) window.removeEventListener('resize', onResize);
+    timers.splice(0).forEach((t) => window.clearTimeout(t));
+    if (!cue) return;
+    // out of the hero, so no transform or overflow of the hero can move or cut it
+    if (cue.parentElement !== document.body) document.body.append(cue);
+
+    cue.addEventListener('click', () => {
+      const distance = window.innerHeight * 0.9;
+      const lenis = (window as any).__lenis;
+      if (lenis?.scrollTo) lenis.scrollTo(window.scrollY + distance, { duration: 1.2 });
+      else window.scrollBy({ top: distance, behavior: 'smooth' });
+    });
+
+    let settled = false;
+    let faded = false;
+    const scrim = document.querySelector<HTMLElement>('[data-cue-scrim]');
+    if (scrim && scrim.parentElement !== document.body) document.body.append(scrim);
+
+    // the first place, in this order, that leaves text, artworks and
+    // controls uncovered; failing that the least crowded compact one, and
+    // never on top of a control
+    const choose = () => {
+      cue.classList.add('is-measure');
+      let best: { place: (typeof PLACES)[number]; score: number } | null = null;
+      // on a phone the hero text runs to the bottom of the screen: the
+      // cue keeps the centre, over the fade when something is under it
+      const places = window.matchMedia('(max-width: 700px)').matches ? PLACES.slice(0, 1) : PLACES;
+      for (const place of places) {
+        cue.classList.remove('at-left', 'at-right', 'is-compact');
+        if (place[0]) cue.classList.add(place[0]);
+        if (place[1]) cue.classList.add('is-compact');
+        const score = cost(cue);
+        if (!best || score < best.score) best = { place, score };
+        if (score === 0) break;
+      }
+      cue.classList.remove('at-left', 'at-right', 'is-compact');
+      // a free place: the cue goes there. None: the centre, over the fade
+      faded = !best || best.score > 0;
+      if (best && !faded) {
+        if (best.place[0]) cue.classList.add(best.place[0]);
+        if (best.place[1]) cue.classList.add('is-compact');
+      }
+      // force the measured place before the transition comes back
+      void cue.offsetWidth;
+      cue.classList.remove('is-measure');
+    };
+
+    const update = () => {
+      const show = settled && window.scrollY <= 40;
+      cue.classList.toggle('is-shown', show);
+      scrim?.classList.toggle('is-shown', show && faded);
+      cue.tabIndex = show ? 0 : -1;
+    };
+    cue.tabIndex = -1;
+
+    onScroll = update;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    let timer = 0;
+    onResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (window.scrollY <= 40) choose();
+        update();
+      }, 200);
+    };
+    window.addEventListener('resize', onResize);
+
+    // once the hero has played its entrance, then again once late images
+    // have taken their room
+    const settle = () => {
+      if (window.scrollY > 40) return;
+      const was = cue.classList.contains('is-shown');
+      if (was) cue.classList.remove('is-shown');
+      choose();
+      settled = true;
+      update();
+    };
+    timers.push(window.setTimeout(settle, 900));
+    timers.push(
+      window.setTimeout(() => {
+        if (window.scrollY > 40) return;
+        const before = cue.className;
+        cue.classList.add('is-measure');
+        choose();
+        if (cue.className !== before) update();
+      }, 2600),
+    );
+  });
+</script>
